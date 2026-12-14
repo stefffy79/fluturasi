@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Calculator fluturaș de salariu</title>
+    <meta
+      name="claude:search"
+      content="Calculator în română pentru salariul lunar din pontaj. Se introduc orele și sumele lunii și rezultă un fluturaș estimativ, care se poate salva ca PDF."
+    />
+    <style>
+      :root {
+        --bg: #e9eef2;
+        --paper: #fff;
+        --ink: #142a3d;
+        --mute: #566a7c;
+        --line: #c5d0da;
+        --acc: #14507a;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0f1a23;
+          --paper: #172532;
+          --ink: #e6eef4;
+          --mute: #9db0c0;
+          --line: #31475a;
+          --acc: #7cc0ee;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0f1a23;
+        --paper: #172532;
+        --ink: #e6eef4;
+        --mute: #9db0c0;
+        --line: #31475a;
+        --acc: #7cc0ee;
+        color-scheme: dark;
+      }
+      :root {
+        padding: env(safe-area-inset-top, 0px) 0
+          env(safe-area-inset-bottom, 0px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 920px;
+        margin: auto;
+        padding: 14px;
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+        align-items: start;
+      }
+      h1 {
+        grid-column: 1/-1;
+        margin: 4px 0;
+        font-size: 22px;
+      }
+      section {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 12px;
+      }
+      fieldset {
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        margin: 0 0 10px;
+        padding: 0 0 10px;
+      }
+      legend {
+        font-weight: 700;
+        color: var(--acc);
+        margin-bottom: 6px;
+      }
+      label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin: 5px 0;
+      }
+      input {
+        width: 110px;
+        padding: 6px;
+        font: inherit;
+        text-align: right;
+        background: var(--bg);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+      }
+      input[type="month"] {
+        width: 170px;
+      }
+      button {
+        font: inherit;
+        padding: 7px 10px;
+        margin: 0 6px 6px 0;
+        border: 1px solid var(--acc);
+        background: none;
+        color: var(--acc);
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: "Courier New", monospace;
+        font-size: 14px;
+      }
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 4px 2px;
+      }
+      td + td {
+        text-align: right;
+        white-space: nowrap;
+      }
+      tr.t td {
+        font-weight: 700;
+      }
+      tr.big td {
+        font-size: 18px;
+        color: var(--acc);
+        border-bottom: 3px double var(--acc);
+      }
+      small {
+        color: var(--mute);
+        display: block;
+        margin-top: 8px;
+      }
+      @media print {
+        main {
+          display: block;
+        }
+        #form,
+        h1 {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Calculator fluturaș de salariu</h1>
+      <section id="form">
+        <button type="button" id="reset">Resetează variabilele</button>
+        <fieldset>
+          <legend>Luna și pontajul</legend>
+          <button
+            type="button"
+            onclick="document.getElementById('fis').click()"
+          >
+            Importă din Calendar ture
+          </button>
+          <input
+            type="file"
+            id="fis"
+            accept=".json,.txt,application/json,text/plain"
+            hidden
+          />
+          <div
+            id="info"
+            role="status"
+            style="color: var(--mute); font-size: 13px"
+          ></div>
+          <label>Luna<input type="month" id="luna" /></label>
+          <label>Norma lunară (ore)<input type="number" id="norma" /></label>
+          <label>Zile CO (lucrătoare)<input type="number" id="co" /></label>
+          <label>Ore SDSL (75%)<input type="number" id="sdsl" /></label>
+          <label>Ore de noapte<input type="number" id="noapte" /></label>
+          <label
+            >Ore lucrate în total<input type="number" id="lucrate"
+          /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Drepturi și sume variabile</legend>
+          <label
+            >Norma de echipare (lei)<input type="number" id="echip"
+          /></label>
+          <label
+            >Majorare salariu lunar (gol = estimare)<input
+              type="number"
+              id="maj"
+          /></label>
+          <label>C.A.R. (lei)<input type="number" id="car" /></label>
+          <label>IPA (lei)<input type="number" id="ipa" /></label>
+          <label>Alte rețineri (lei)<input type="number" id="alte" /></label>
+        </fieldset>
+        <fieldset>
+          <legend>Constante (se schimbă rar)</legend>
+          <button type="button" id="salveaza">Salvează valorile</button>
+          <div
+            id="salvat"
+            role="status"
+            style="color: var(--mute); font-size: 13px"
+          ></div>
+          <label>Salariu de funcție<input type="number" id="baza" /></label>
+          <label>Salariu de grad<input type="number" id="grad" /></label>
+          <label>Majorare OUG 26/2024<input type="number" id="oug" /></label>
+          <label
+            >Condiții grele (% din funcție + grad)<input
+              type="number"
+              step="0.01"
+              id="condp"
+          /></label>
+          <label>Coeficient ore de noapte<input type="number" id="kn" /></label>
+          <label
+            >Sumă art. 38 L153/2017<input type="number" id="art38"
+          /></label>
+          <label>Norma de hrană (lei/zi)<input type="number" id="hzi" /></label>
+          <label
+            >Supliment 12B (lei/normă)<input type="number" id="h12"
+          /></label>
+          <label>Deducere personală<input type="number" id="ded" /></label>
+        </fieldset>
+      </section>
+      <section>
+        <table id="out" aria-live="polite"></table>
+        <small
+          >Majorarea lunară este o estimare din patru fluturași; o poți înlocui
+          cu suma reală. „Salvează valorile” păstrează salariile, sporurile,
+          echiparea, C.A.R. și IPA. Concediul medical nu este tratat.</small
+        >
+        <label
+          >Nume pe PDF<input
+            type="text"
+            id="nume"
+            style="width: 200px; text-align: left"
+            autocomplete="name"
+        /></label>
+        <button type="button" id="pdf">Tipărește (PDF)</button>
+        <span id="stare" role="status"></span>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const FIX = {
+        baza: 5978,
+        grad: 2277,
+        oug: 837,
+        condp: 4.19,
+        kn: 866,
+        art38: 541,
+        ded: 0,
+        hzi: 34,
+        h12: 5,
+        car: 519,
+        ipa: 15,
+        alte: 0,
+        echip: 249,
+      };
+      const CK = "calcValori",
+        PERMANENTE = [
+          "baza",
+          "grad",
+          "oug",
+          "condp",
+          "kn",
+          "art38",
+          "ded",
+          "hzi",
+          "h12",
+          "echip",
+          "car",
+          "ipa",
+        ];
+      try {
+        Object.assign(FIX, JSON.parse(localStorage.getItem(CK)));
+      } catch (e) {}
+      const KEY = "calcSalariu2";
+      let randuri = [];
+
+      function paste(y) {
+        // Paștele ortodox (calendar gregorian)
+        const d = (19 * (y % 19) + 15) % 30,
+          e = (2 * (y % 4) + 4 * (y % 7) - d + 34) % 7,
+          m = d + e + 114;
+        return new Date(y, Math.floor(m / 31) - 1, (m % 31) + 1 + 13);
+      }
+      function norma(luna) {
+        const [y, m] = luna.split("-").map(Number);
+        const fixe = [
+          "1-1",
+          "1-2",
+          "1-6",
+          "1-7",
+          "1-24",
+          "5-1",
+          "6-1",
+          "8-15",
+          "11-30",
+          "12-1",
+          "12-25",
+          "12-26",
+        ];
+        const E = paste(y);
+        const mobile = [-2, 0, 1, 49, 50].map((n) => {
+          const x = new Date(E);
+          x.setDate(x.getDate() + n);
+          return x.getMonth() + 1 + "-" + x.getDate();
+        });
+        let z = 0;
+        for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+          const w = new Date(y, m - 1, d).getDay(),
+            k = m + "-" + d;
+          if (w && w < 6 && !fixe.includes(k) && !mobile.includes(k)) z++;
+        }
+        return z * 8;
+      }
+      function calc() {
+        const v = {};
+        document
+          .querySelectorAll("#form input:not([type=file])")
+          .forEach(
+            (i) => (v[i.id] = i.id === "luna" ? i.value : +i.value || 0),
+          );
+        try {
+          localStorage.setItem(KEY, JSON.stringify(v));
+        } catch (e) {}
+        const N = v.norma;
+        if (N <= 0) {
+          randuri = [];
+          $("out").innerHTML =
+            "<tr><td>Alege luna sau introdu norma.</td></tr>";
+          return;
+        }
+        const r = Math.round,
+          deLucru = Math.max(N - v.co * 8, 0);
+        const m75 = r((v.baza * 0.75 * v.sdsl) / N);
+        const functie = v.baza + m75 + v.oug;
+        const cond = r(((((v.baza + v.grad) * v.condp) / 100) * deLucru) / N);
+        const noapte = r((v.kn * v.noapte) / N);
+        const brut = functie + v.grad + cond + noapte + v.art38;
+        const estim = Math.round(597 + 0.082 * (brut - 11560));
+        $("maj").placeholder = "≈ " + estim;
+        const maj = v.maj || estim;
+        const total = brut + maj;
+        const cas = r(total * 0.25),
+          cass = r(total * 0.1);
+        const venit = Math.max(total - cas - cass - v.ded, 0);
+        const imp = r(venit * 0.1);
+        const ret = v.car + v.ipa + v.alte;
+        const rest = total - cas - cass - imp - ret;
+        // hrana: zilele calendaristice ale lunii următoare + 12B (1 normă la 8 ore lucrate)
+        const [an, lu] = v.luna ? v.luna.split("-").map(Number) : [0, 0];
+        const zile = lu ? new Date(an, lu + 1, 0).getDate() : 0,
+          n12 = Math.floor(v.lucrate / 8);
+        const hrana = v.hzi * zile + v.h12 * n12;
+        const card = rest + hrana + v.echip;
+        const rows = [
+          ["Salariu de funcție (total)", functie, "t"],
+          ["- Salariu de funcție", v.baza],
+          [`- Majorare SDSL 75% (${v.sdsl} ore)`, m75],
+          ["- Majorare OUG 26/2024", v.oug],
+          ["Salariu de grad", v.grad],
+          ["Condiții grele", cond],
+          [`Ore de noapte (${v.noapte})`, noapte],
+          ["Sumă art. 38 L153/2017", v.art38],
+          ["Total brut", brut, "t"],
+          ["Majorare salariu lunar", maj],
+          ["Total brut realizat", total, "t"],
+          ["CAS 25%", cas],
+          ["CASS 10%", cass],
+          ["Venit impozabil", venit],
+          ["Impozit 10%", imp],
+          ["Total rețineri", ret],
+          ["Rest de plată", rest, "t"],
+          ["Norme de hrană", hrana],
+          ["Norma de echipare", v.echip],
+          ["Total pe card", card, "big"],
+        ];
+        randuri = rows;
+        $("out").innerHTML = rows
+          .map(
+            ([a, b, c = ""]) =>
+              `<tr class="${c}"><td>${a}</td><td>${b}</td></tr>`,
+          )
+          .join("");
+      }
+      function fill(v) {
+        for (const [k, x] of Object.entries(v)) if ($(k)) $(k).value = x;
+        if (!("norma" in v)) $("norma").value = norma($("luna").value);
+        calc();
+      }
+      $("form").addEventListener("input", (e) => {
+        if (e.target.id === "luna" && e.target.value) {
+          $("norma").value = norma(e.target.value);
+          dinCalendar();
+        }
+        calc();
+      });
+      $("reset").onclick = () => {
+        PERMANENTE.forEach((id) => ($(id).value = FIX[id]));
+        ["co", "sdsl", "noapte", "lucrate", "alte"].forEach(
+          (id) => ($(id).value = 0),
+        );
+        $("maj").value = "";
+        calc();
+      };
+      $("salveaza").onclick = () => {
+        PERMANENTE.forEach((id) => (FIX[id] = +$(id).value || 0));
+        try {
+          localStorage.setItem(
+            CK,
+            JSON.stringify(
+              Object.fromEntries(PERMANENTE.map((id) => [id, FIX[id]])),
+            ),
+          );
+          $("salvat").textContent =
+            "Valorile au fost salvate pe acest dispozitiv.";
+        } catch (e) {
+          $("salvat").textContent = "Valorile nu au putut fi salvate.";
+        }
+      };
+      // PDF fără biblioteci: pagina A4 desenată pe canvas (păstrează diacriticele)
+      function pdfBlob() {
+        const W = 1240,
+          H = 1754,
+          c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = "#000";
+        const text = (t, x, y, size = 28, bold = false, al = "left") => {
+          g.font = (bold ? "bold " : "") + size + 'px "Courier New",monospace';
+          g.textAlign = al;
+          g.fillText(t, x, y, 1040);
+        };
+        const [an, l] = $("luna").value.split("-");
+        const luni = [
+          "Ianuarie",
+          "Februarie",
+          "Martie",
+          "Aprilie",
+          "Mai",
+          "Iunie",
+          "Iulie",
+          "August",
+          "Septembrie",
+          "Octombrie",
+          "Noiembrie",
+          "Decembrie",
+        ];
+        text("Calcul estimativ salariu", 100, 130, 42, true);
+        text($("nume").value.trim(), 100, 200, 34, true);
+        text(l ? luni[l - 1] + " " + an : "", 1140, 200, 30, false, "right");
+        g.fillRect(100, 230, 1040, 3);
+        randuri.forEach(([a, b, k], i) => {
+          const y = 285 + i * 58;
+          text(a, 100, y, 28, !!k);
+          text(String(b), 1140, y, 28, !!k, "right");
+          g.fillRect(100, y + 18, 1040, 1);
+        });
+        text(
+          "Generat la " + new Date().toLocaleDateString("ro-RO"),
+          100,
+          1670,
+          22,
+        );
+        const jpg = Uint8Array.from(
+          atob(c.toDataURL("image/jpeg", 0.92).split(",")[1]),
+          (x) => x.charCodeAt(0),
+        );
+        const parts = [],
+          off = [];
+        let len = 0;
+        const add = (x) => {
+          const b = typeof x === "string" ? new TextEncoder().encode(x) : x;
+          parts.push(b);
+          len += b.length;
+        };
+        const obj = (n, ...body) => {
+          off[n] = len;
+          add(n + " 0 obj\n");
+          body.forEach(add);
+          add("\nendobj\n");
+        };
+        const draw = "q 595 0 0 842 0 0 cm /I Do Q";
+        add("%PDF-1.4\n");
+        obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+        obj(2, "<</Type/Pages/Kids[3 0 R]/Count 1>>");
+        obj(
+          3,
+          "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>",
+        );
+        obj(
+          4,
+          `<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`,
+          jpg,
+          "\nendstream",
+        );
+        obj(5, `<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);
+        const x = len;
+        add(
+          "xref\n0 6\n0000000000 65535 f \n" +
+            off
+              .slice(1)
+              .map((o) => String(o).padStart(10, "0") + " 00000 n \n")
+              .join(""),
+        );
+        add(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+        return new Blob(parts, { type: "application/pdf" });
+      }
+      const dl =
+        window.claude && window.claude.use
+          ? window.claude.use("downloads")
+          : null;
+      $("pdf").onclick = async () => {
+        if (!randuri.length) return;
+        const nume =
+          [
+            "salariu",
+            $("nume").value.trim().replace(/\s+/g, "-"),
+            $("luna").value,
+          ]
+            .filter(Boolean)
+            .join("_") + ".pdf";
+        const d = dl && (await dl);
+        if (d) {
+          try {
+            await d.save({ filename: nume, data: pdfBlob() });
+            $("stare").textContent = "PDF salvat.";
+          } catch (e) {
+            $("stare").textContent =
+              "PDF-ul nu a fost salvat (" + e.code + ").";
+          }
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(pdfBlob());
+        a.download = nume;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      // ---- import din Calendar ture (aceleași reguli de calcul ca în calendar) ----
+      const TK = "calcTure",
+        p2 = (n) => String(n).padStart(2, "0");
+      let T = null;
+      try {
+        T = JSON.parse(localStorage.getItem(TK));
+      } catch (e) {}
+      const libere = {};
+      function liber(y, m, d) {
+        // weekend sau sărbătoare legală; m = 1..12
+        if (!libere[y]) {
+          const set = new Set([
+              "1-1",
+              "1-2",
+              "1-6",
+              "1-7",
+              "1-24",
+              "5-1",
+              "6-1",
+              "8-15",
+              "11-30",
+              "12-1",
+              "12-25",
+              "12-26",
+            ]),
+            E = paste(y);
+          [-2, 0, 1, 49, 50].forEach((n) => {
+            const x = new Date(E);
+            x.setDate(x.getDate() + n);
+            set.add(x.getMonth() + 1 + "-" + x.getDate());
+          });
+          libere[y] = set;
+        }
+        const w = new Date(y, m - 1, d).getDay();
+        return !w || w === 6 || libere[y].has(m + "-" + d);
+      }
+      function oreTure() {
+        // minute pe luna în care sunt efectiv lucrate
+        const R = {};
+        for (const k in T.shifts) {
+          const t = T.tpl.find((x) => x.id === T.shifts[k]);
+          if (!t || t.free) continue;
+          const [y, m, d] = k.split("-").map(Number),
+            [sh, sm] = t.s.split(":").map(Number),
+            [eh, em] = t.e.split(":").map(Number);
+          const st = sh * 60 + sm;
+          let en = eh * 60 + em;
+          if (en <= st) en += 1440;
+          en = Math.max(st, en + (T.ex?.[k]?.m || 0));
+          for (let i = st; i < en; i++) {
+            const x = new Date(y, m - 1, d, 0, i),
+              key = x.getFullYear() + "-" + p2(x.getMonth() + 1),
+              h = x.getHours();
+            const r = R[key] || (R[key] = { w: 0, n: 0, s: 0 });
+            r.w++;
+            if (h >= 22 || h < 6) r.n++;
+            if (liber(x.getFullYear(), x.getMonth() + 1, x.getDate())) r.s++;
+          }
+        }
+        return R;
+      }
+      function lunaTure(luna) {
+        const [y, m] = luna.split("-").map(Number);
+        let co = 0;
+        for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+          const t = T.tpl.find((x) => x.id === T.shifts[luna + "-" + p2(d)]);
+          if (!liber(y, m, d) && t && t.free && t.excl) co++;
+        }
+        return { ...(oreTure()[luna] || { w: 0, n: 0, s: 0 }), co };
+      }
+      function dinCalendar() {
+        const luna = $("luna").value;
+        if (!T || !luna) return;
+        if (!Object.keys(T.shifts).some((k) => k.startsWith(luna))) {
+          $("info").textContent =
+            "Fișierul importat nu are ture în luna aleasă. Valorile au rămas neschimbate.";
+          return;
+        }
+        const I = lunaTure(luna),
+          ore = (x) => Math.round((x / 60) * 100) / 100;
+        $("lucrate").value = ore(I.w);
+        $("noapte").value = ore(I.n);
+        $("sdsl").value = ore(I.s);
+        $("co").value = I.co;
+        $("info").textContent = "Date preluate din calendar.";
+      }
+      $("fis").addEventListener("change", async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f) return;
+        try {
+          const o = JSON.parse(await f.text()),
+            d = o.data || o;
+          if (
+            !Array.isArray(d.tpl) ||
+            !d.shifts ||
+            typeof d.shifts !== "object"
+          )
+            throw 0;
+          T = {
+            tpl: d.tpl,
+            shifts: d.shifts,
+            ex: d.ex || {},
+            mon: d.mon || {},
+          };
+        } catch (err) {
+          $("info").textContent =
+            "Fișier invalid: alege copia de siguranță exportată din Calendar ture.";
+          return;
+        }
+        try {
+          localStorage.setItem(TK, JSON.stringify(T));
+        } catch (err) {}
+        dinCalendar();
+        calc();
+      });
+      let saved;
+      try {
+        saved = JSON.parse(localStorage.getItem(KEY));
+      } catch (e) {}
+      fill({
+        ...FIX,
+        luna: "2026-12",
+        co: 0,
+        sdsl: 0,
+        noapte: 0,
+        lucrate: 0,
+        maj: "",
+        ...saved,
+      });
+    </script>
+  </body>
+</html>
